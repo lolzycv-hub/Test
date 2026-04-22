@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Debug API</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #00d9ff;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 32px;
+        }
+        .test-box {
+            background: #16213e;
+            border: 2px solid #0f3460;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .test-title {
+            color: #00d9ff;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-family: 'Kanit', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+        }
+        .result {
+            background: #0f3460;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success { color: #4ecca3; }
+        .error { color: #ee6055; }
+        .warning { color: #ffd700; }
+        .info { color: #00d9ff; }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        input {
+            background: #0f3460;
+            border: 2px solid #667eea;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: 'Kanit', sans-serif;
+            font-size: 14px;
+            margin: 5px;
+        }
+        .log-entry {
+            padding: 8px;
+            margin: 5px 0;
+            border-left: 3px solid #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 ตรวจสอบและแก้ไขปัญหา API</h1>
+        
+        <div class="test-box">
+            <div class="test-title">⚙️ ทดสอบ 1: ตรวจสอบการเชื่อมต่อ GameController</div>
+            <button onclick="test1()">เริ่มทดสอบ</button>
+            <div id="test1-result"></div>
+        </div>
+
+        <div class="test-box">
+            <div class="test-title">📊 ทดสอบ 2: ดึงข้อมูลคำศัพท์</div>
+            <input type="number" id="cat-id" value="1" min="1" placeholder="Category ID">
+            <input type="number" id="pairs" value="6" min="1" max="20" placeholder="Pairs">
+            <button onclick="test2()">ทดสอบ</button>
+            <div id="test2-result"></div>
+        </div>
+
+        <div class="test-box">
+            <div class="test-title">🎮 ทดสอบ 3: ทดสอบเกมจริง (แบบละเอียด)</div>
+            <input type="number" id="game-cat" value="1" min="1" placeholder="Category ID">
+            <input type="number" id="game-diff" value="1" min="1" placeholder="Difficulty ID">
+            <button onclick="test3()">เริ่มทดสอบเกม</button>
+            <div id="test3-result"></div>
+        </div>
+
+        <div class="test-box">
+            <div class="test-title">📋 Console Log (สำหรับ Developer)</div>
+            <div id="console-log" class="result" style="display: block; height: 200px;">
+                <div class="info">เปิด Browser Console (กด F12) เพื่อดู error โดยละเอียด</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Helper function to log
+        function log(message, type = 'info') {
+            const consoleLog = document.getElementById('console-log');
+            const colors = {
+                success: '#4ecca3',
+                error: '#ee6055',
+                warning: '#ffd700',
+                info: '#00d9ff'
+            };
+            consoleLog.innerHTML += `
+                <div class="log-entry" style="border-left-color: ${colors[type]}">
+                    <span style="color: ${colors[type]}">[${new Date().toLocaleTimeString()}]</span> ${message}
+                </div>
+            `;
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+
+        // Test 1: Check GameController
+        async function test1() {
+            const result = document.getElementById('test1-result');
+            result.innerHTML = '<div class="result"><p class="info">⏳ กำลังทดสอบ...</p></div>';
+            log('เริ่มทดสอบการเชื่อมต่อ GameController', 'info');
+
+            try {
+                const response = await fetch('../controllers/GameController.php?action=invalid_test');
+                const contentType = response.headers.get('content-type');
+                log(`Response Content-Type: ${contentType}`, 'info');
+                
+                let data;
+                try {
+                    const text = await response.text();
+                    log(`Response Text: ${text.substring(0, 200)}...`, 'info');
+                    data = JSON.parse(text);
+                } catch (parseError) {
+                    throw new Error('GameController ไม่ได้ return JSON: ' + parseError.message);
+                }
+
+                if (response.status === 400 && data.error === 'Invalid action') {
+                    result.innerHTML = `
+                        <div class="result">
+                            <p class="success">✅ GameController ทำงานได้ถูกต้อง!</p>
+                            <p class="info">Status: ${response.status}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    log('GameController ทำงานปกติ', 'success');
+                } else {
+                    result.innerHTML = `
+                        <div class="result">
+                            <p class="warning">⚠️ GameController ตอบกลับแต่ไม่ตรงคาด</p>
+                            <p>Status: ${response.status}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    log('GameController ตอบกลับไม่ตามคาด', 'warning');
+                }
+            } catch (error) {
+                result.innerHTML = `
+                    <div class="result">
+                        <p class="error">❌ Error: ${error.message}</p>
+                        <p class="warning">แนะนำ: ตรวจสอบว่าไฟล์ GameController.php อยู่ที่ controllers/ และมี syntax ถูกต้อง</p>
+                    </div>
+                `;
+                log(`Error: ${error.message}`, 'error');
+                console.error('Test 1 Error:', error);
+            }
+        }
+
+        // Test 2: Get vocabulary
+        async function test2() {
+            const result = document.getElementById('test2-result');
+            const catId = document.getElementById('cat-id').value;
+            const pairs = document.getElementById('pairs').value;
+            
+            result.innerHTML = '<div class="result"><p class="info">⏳ กำลังดึงข้อมูล...</p></div>';
+            log(`กำลังดึงคำศัพท์ category=${catId}, pairs=${pairs}`, 'info');
+
+            try {
+                const url = `../controllers/GameController.php?action=get_items&category_id=${catId}&pairs=${pairs}`;
+                log(`URL: ${url}`, 'info');
+                
+                const response = await fetch(url);
+                log(`Response status: ${response.status}`, 'info');
+                
+                const text = await response.text();
+                log(`Response length: ${text.length} characters`, 'info');
+                
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error(`JSON Parse Error: ${e.message}\nResponse: ${text.substring(0, 500)}`);
+                }
+
+                if (response.ok) {
+                    if (Array.isArray(data) && data.length > 0) {
+                        result.innerHTML = `
+                            <div class="result">
+                                <p class="success">✅ ดึงข้อมูลสำเร็จ! พบ ${data.length} คำศัพท์</p>
+                                <p class="info">คำศัพท์ที่ดึงมา:</p>
+                                <pre>${JSON.stringify(data, null, 2)}</pre>
+                            </div>
+                        `;
+                        log(`ดึงข้อมูลสำเร็จ ${data.length} คำ`, 'success');
+                    } else {
+                        result.innerHTML = `
+                            <div class="result">
+                                <p class="warning">⚠️ ไม่พบคำศัพท์</p>
+                                <p>Response: <pre>${JSON.stringify(data, null, 2)}</pre></p>
+                            </div>
+                        `;
+                        log('ไม่พบคำศัพท์', 'warning');
+                    }
+                } else {
+                    result.innerHTML = `
+                        <div class="result">
+                            <p class="error">❌ HTTP Error ${response.status}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    log(`HTTP Error ${response.status}`, 'error');
+                }
+            } catch (error) {
+                result.innerHTML = `
+                    <div class="result">
+                        <p class="error">❌ ${error.message}</p>
+                    </div>
+                `;
+                log(`Error: ${error.message}`, 'error');
+                console.error('Test 2 Error:', error);
+            }
+        }
+
+        // Test 3: Full game test
+        async function test3() {
+            const result = document.getElementById('test3-result');
+            const catId = document.getElementById('game-cat').value;
+            const diffId = document.getElementById('game-diff').value;
+            
+            result.innerHTML = '<div class="result"><p class="info">⏳ กำลังทดสอบเกม...</p></div>';
+            log('=== เริ่มทดสอบเกมแบบเต็มรูปแบบ ===', 'info');
+
+            try {
+                // Step 1: Get vocabulary
+                log('Step 1: ดึงข้อมูลคำศัพท์', 'info');
+                const vocabUrl = `../controllers/GameController.php?action=get_items&category_id=${catId}&pairs=6`;
+                const vocabResponse = await fetch(vocabUrl);
+                const vocabText = await vocabResponse.text();
+                
+                log(`Vocabulary response length: ${vocabText.length}`, 'info');
+                
+                let vocabs;
+                try {
+                    vocabs = JSON.parse(vocabText);
+                } catch (e) {
+                    throw new Error(`Cannot parse vocabulary JSON: ${e.message}\n\nResponse:\n${vocabText}`);
+                }
+
+                if (!vocabResponse.ok || vocabs.error) {
+                    throw new Error(vocabs.message || `Failed to get vocabulary (HTTP ${vocabResponse.status})`);
+                }
+
+                log(`✓ ดึงคำศัพท์สำเร็จ ${vocabs.length} คำ`, 'success');
+                result.innerHTML += `<p class="success">✓ Step 1: ดึงคำศัพท์ ${vocabs.length} คำ</p>`;
+
+                // Step 2: Simulate game
+                log('Step 2: จำลองการเล่นเกม (รอ 1 วินาที)', 'info');
+                result.innerHTML += `<p class="info">⏳ Step 2: กำลังเล่นเกม...</p>`;
+                await new Promise(r => setTimeout(r, 1000));
+                log('✓ จำลองเกมเสร็จ', 'success');
+                result.innerHTML += `<p class="success">✓ Step 2: เล่นเกมจบแล้ว</p>`;
+
+                // Step 3: Save game
+                log('Step 3: บันทึกผลการเล่น', 'info');
+                result.innerHTML += `<p class="info">⏳ Step 3: กำลังบันทึก...</p>`;
+                
+                const formData = new FormData();
+                formData.append('action', 'save_free_game');
+                formData.append('category_id', catId);
+                formData.append('difficulty_id', diffId);
+                formData.append('score', 999);
+                formData.append('time_used', 42);
+                formData.append('moves_count', 8);
+
+                const saveResponse = await fetch('../controllers/GameController.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const saveText = await saveResponse.text();
+                log(`Save response: ${saveText}`, 'info');
+                
+                let saveResult;
+                try {
+                    saveResult = JSON.parse(saveText);
+                } catch (e) {
+                    throw new Error(`Cannot parse save response: ${e.message}\n\nResponse:\n${saveText}`);
+                }
+
+                if (saveResponse.ok && saveResult.success) {
+                    log(`✓ บันทึกสำเร็จ Record ID: ${saveResult.record_id}`, 'success');
+                    result.innerHTML += `
+                        <p class="success">✓ Step 3: บันทึกสำเร็จ (Record ID: ${saveResult.record_id})</p>
+                        <div style="background: #4ecca3; color: #000; padding: 20px; border-radius: 8px; margin-top: 20px; text-align: center;">
+                            <h2>🎉 ผ่านการทดสอบทั้งหมด!</h2>
+                            <p>ระบบพร้อมใช้งาน คุณสามารถเล่นเกมได้แล้ว</p>
+                        </div>
+                    `;
+                    log('=== ทดสอบสำเร็จทั้งหมด ===', 'success');
+                } else {
+                    throw new Error(saveResult.message || 'Failed to save game record');
+                }
+
+            } catch (error) {
+                result.innerHTML += `
+                    <div style="background: #ee6055; color: white; padding: 20px; border-radius: 8px; margin-top: 20px;">
+                        <h3>❌ ทดสอบล้มเหลว</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p style="margin-top: 10px; font-size: 14px;">
+                            💡 เปิด Browser Console (F12) เพื่อดูรายละเอียดเพิ่มเติม
+                        </p>
+                    </div>
+                `;
+                log(`Error: ${error.message}`, 'error');
+                console.error('Test 3 Full Error:', error);
+            }
+        }
+
+        // Auto-run test 1 on load
+        window.onload = () => {
+            log('หน้าเว็บโหลดเสร็จแล้ว', 'success');
+            test1();
+        };
+    </script>
+</body>
+</html>
